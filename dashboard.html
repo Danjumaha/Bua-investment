@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BUA INVEST</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: #f8f9fa; min-height: 100vh; }
+        :root { --primary: #FF6B00; --success: #10b981; --danger: #ef4444; --blue: #3b82f6; --yellow: #fbbf24; --dark: #1f2937; --gray: #6b7280; --light: #f3f4f6; }
+        
+        .navbar { background: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 1000; }
+        .navbar h2 { color: var(--primary); font-size: 1.5rem; display: flex; align-items: center; gap: 8px; 
+
+ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+
+
+}
+        .logout-btn { background: #FF6B00; color: white; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+        .logout-btn:hover { opacity: 0.9; }
+        
+        .container { max-width: 900px; margin: 0 auto; padding: 15px; }
+        
+        .balance-card { background: linear-gradient(135deg, var(--primary), #ff8c00); color: white; padding: 25px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(255,107,0,0.3); }
+        .user-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.2); }
+        .user-avatar { width: 45px; height: 45px; background: rgba(255,255,255,0.2); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.2rem; border: 2px solid rgba(255,255,255,0.3); }
+        .user-details { display: flex; flex-direction: column; }
+        .greeting { font-size: 0.75rem; opacity: 0.9; }
+        #userName { font-size: 1rem; font-weight: 600; margin: 0; }
+        #userEmail { font-size: 0.75rem; opacity: 0.8; margin-top: 2px; }
+        
+        .balance-label { font-size: 0.9rem; opacity: 0.9; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+        .balance-amount { font-size: 2.2rem; font-weight: 700; margin-bottom: 10px; }
+        .balance-info { font-size: 0.85rem; opacity: 0.9; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; }
+        .balance-info span { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 20px; font-size: 0.8rem; }
+        .claim-btn { background: white; color: var(--primary); border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; font-size: 1rem; }
+        .claim-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .actions-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+        .action-item { display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; }
+        .action-circle { width: 65px; height: 65px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .action-deposit { background: var(--success); color: white; }
+        .action-withdraw { background: var(--danger); color: white; }
+        .action-invest { background: var(--blue); color: white; }
+        .action-refer { background: var(--yellow); color: var(--dark); }
+        .action-label { font-size: 0.85rem; font-weight: 500; color: var(--dark); text-align: center; }
+        
+        .active-section { background: white; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .section-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; color: var(--dark); }
+        
+        .investment-card { background: var(--light); border-radius: 8px; padding: 15px; margin-bottom: 12px; border-left: 4px solid var(--primary); }
+        .inv-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .inv-name { font-weight: 600; color: var(--dark); }
+        .inv-amount { color: var(--primary); font-weight: 700; }        .inv-details { display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; flex-wrap: wrap; gap: 8px; }
+        .inv-return { color: var(--success); font-weight: 600; }
+        .countdown { background: var(--primary); color: white; padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 0.85rem; }
+        
+        .tabs-container { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); overflow: hidden; margin-bottom: 20px; }
+        .tabs-nav { display: flex; background: var(--light); border-bottom: 2px solid #e5e7eb; overflow-x: auto; }
+        .tab-button { flex: 1; min-width: max-content; padding: 15px 12px; background: none; border: none; cursor: pointer; font-weight: 500; color: var(--gray); transition: all 0.3s; white-space: nowrap; font-size: 0.9rem; }
+        .tab-button.active { color: var(--primary); background: white; font-weight: 600; }
+        .tab-content { display: none; padding: 20px; }
+        .tab-content.active { display: block; }
+        
+        .products-grid { display: grid; grid-template-columns: 1fr; gap: 15px; }
+        .product-card { background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 2px solid transparent; transition: all 0.3s; }
+        .product-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+        .product-img { width: 100%; height: 150px; object-fit: cover; background: var(--light); }
+        .product-body { padding: 15px; }
+        .product-name { font-size: 1.1rem; font-weight: 600; margin-bottom: 5px; }
+        .product-desc { font-size: 0.85rem; color: var(--gray); margin-bottom: 10px; }
+        .product-price { font-size: 1.4rem; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+        .product-return { color: var(--success); font-weight: 600; font-size: 0.95rem; margin-bottom: 12px; }
+        .invest-btn { background: var(--primary); color: white; border: none; padding: 10px; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; }
+        .invest-btn:disabled { background: #ccc; cursor: not-allowed; }
+        
+        .table-wrapper { overflow-x: auto; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .data-table th, .data-table td { padding: 12px 10px; text-align: left; border-bottom: 1px solid var(--light); }
+        .data-table th { background: var(--light); font-weight: 600; color: var(--gray); }
+        .status { padding: 4px 10px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; }
+        .status.pending { background: #fef3c7; color: #92400e; }
+        .status.completed, .status.approved { background: #d1fae5; color: #065f46; }
+        .status.active { background: #dbeafe; color: #1e40af; }
+        
+        .tx-type { font-size: 0.8rem; padding: 3px 8px; border-radius: 4px; font-weight: 500; }
+        .tx-deposit { background: #d1fae5; color: #065f46; }
+        .tx-withdrawal { background: #fee2e2; color: #b91c1c; }
+        .tx-investment { background: #dbeafe; color: #1e40af; }
+        .tx-return { background: #fef3c7; color: #92400e; }
+        .tx-bonus { background: #ede9fe; color: #6d28d9; }
+        
+        .referral-box { background: linear-gradient(135deg, #fef3c7, #fde68a); border: 2px dashed var(--primary); border-radius: 10px; padding: 20px; text-align: center; margin-bottom: 20px; }
+        .ref-code { background: white; padding: 12px; border-radius: 6px; font-size: 1.2rem; font-weight: 700; color: var(--primary); margin: 12px 0; letter-spacing: 2px; }
+        .ref-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .btn-copy, .btn-share { background: var(--primary); color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 500; }
+        .btn-share { background: var(--success); }
+        
+        .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .stat-label { font-size: 0.85rem; color: var(--gray); margin-top: 4px; }
+                .loading { text-align: center; padding: 40px 20px; color: var(--gray); }
+        .spinner { width: 40px; height: 40px; border: 3px solid var(--light); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 15px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .empty { text-align: center; padding: 30px; color: var(--gray); }
+        .empty-icon { font-size: 2rem; margin-bottom: 10px; display: block; }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center; padding: 20px; }
+        .modal.show { display: flex; }
+        .modal-content { background: white; border-radius: 12px; padding: 25px; max-width: 450px; width: 100%; max-height: 90vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--light); }
+        .modal-title { font-size: 1.2rem; font-weight: 600; }
+        .modal-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--gray); }
+        
+        .alert { padding: 12px 15px; border-radius: 8px; margin-bottom: 15px; font-size: 0.9rem; display: none; align-items: center; gap: 8px; }
+        .alert.show { display: flex; }
+        .alert-warning { background: #fef3c7; color: #92400e; border-left: 4px solid #fbbf24; }
+        .alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid var(--success); }
+        .alert-error { background: #fee2e2; color: #b91c1c; border-left: 4px solid var(--danger); }
+        
+        .bonus-item { background: var(--light); padding: 12px 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .bonus-info div:first-child { font-weight: 600; color: var(--dark); }
+        .bonus-info div:last-child { font-size: 0.85rem; color: var(--gray); }
+        .bonus-amount { color: var(--success); font-weight: 700; }
+        
+        .filter-row { display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+        .filter-btn { padding: 6px 14px; border: 1px solid var(--light); background: white; border-radius: 20px; cursor: pointer; font-size: 0.85rem; }
+        .filter-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        
+        @media (max-width: 600px) {
+            .actions-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+            .action-circle { width: 60px; height: 60px; font-size: 1.5rem; }
+            .balance-amount { font-size: 1.8rem; }
+            .stats-row { grid-template-columns: 1fr; }
+        }
+
+
+
+
+
+
+
+/* Floating Chat Button */
+.chat-fab {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: linear-gradient(135deg, var(--primary), #ff8c00);
+    color: white;
+    padding: 15px 25px;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.95rem;
+    box-shadow: 0 8px 25px rgba(255,107,0,0.4);
+    z-index: 999;
+    animation: bounce 2s infinite, pulse-glow 2s infinite;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.chat-fab:hover {
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 12px 35px rgba(255,107,0,0.5);
+}
+
+.chat-fab-icon {
+    font-size: 1.5rem;
+    animation: wave 2s infinite;
+}
+
+.chat-fab-text {
+    white-space: nowrap;
+}
+
+.chat-badge {
+    position: absolute;
+    top: -5px;
+    right: 10px;
+    width: 12px;
+    height: 12px;
+    background: #10b981;
+    border-radius: 50%;
+    border: 2px solid white;
+    animation: blink 1.5s infinite;
+}
+
+/* Bounce Animation */
+@keyframes bounce {    0%, 20%, 50%, 80%, 100% {
+        transform: translateY(0);
+    }
+    40% {
+        transform: translateY(-15px);
+    }
+    60% {
+        transform: translateY(-8px);
+    }
+}
+
+/* Wave Animation for Icon */
+@keyframes wave {
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-10deg); }
+    75% { transform: rotate(10deg); }
+}
+
+/* Pulse Glow */
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 8px 25px rgba(255,107,0,0.4);
+    }
+    50% {
+        box-shadow: 0 8px 35px rgba(255,107,0,0.6);
+    }
+}
+
+/* Blink Animation */
+@keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    .chat-fab {
+        bottom: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        font-size: 0.85rem;
+    }
+    
+    .chat-fab-icon {
+        font-size: 1.3rem;
+    }
+    
+    .chat-fab-text {
+        display: none; /* Hide text on small screens, show only icon */
+    }    
+    .chat-fab {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        padding: 0;
+        justify-content: center;
+        align-items: center;
+    }
+}
+
+/* Show text on medium screens and up */
+@media (min-width: 769px) {
+    .chat-fab-text {
+        display: block;
+    }
+}
+
+
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <h2>✨BUA INVEST✨</h2>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="container">
+        <div class="balance-card">
+            <div class="user-profile">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div class="user-details">
+                    <span class="greeting">Welcome back,</span>
+                    <h3 id="userName">Loading...</h3>                    <small id="userEmail">...</small>
+                </div>
+            </div>
+            <div class="balance-label">💰 Available Balance</div>
+            <div class="balance-amount" id="balance">₦0.00</div>
+            <div class="balance-info">
+                <span id="welcomeBonusInfo">🎁 Welcome: ₦0</span>
+                <span id="checkinInfo">🔄 Daily: ₦20</span>
+                <span id="totalEarned">📈 Earned: ₦0</span>
+            </div>
+            <button class="claim-btn" id="checkinBtn" onclick="dailyCheckIn()">🎁 Claim Daily ₦20</button>
+        </div>
+
+        <div class="actions-grid">
+            <div class="action-item" onclick="window.location.href='deposit.html'">
+                <div class="action-circle action-deposit">+</div>
+                <div class="action-label">Deposit</div>
+            </div>
+            <div class="action-item" onclick="window.location.href='withdraw.html'">
+                <div class="action-circle action-withdraw">−</div>
+                <div class="action-label">Withdraw</div>
+            </div>
+            <div class="action-item" onclick="showTab('invest')">
+                <div class="action-circle action-invest">📈</div>
+                <div class="action-label">Invest</div>
+            </div>
+            <div class="action-item" onclick="showTab('refer')">
+                <div class="action-circle action-refer">👥</div>
+                <div class="action-label">Refer</div>
+            </div>
+        </div>
+
+        <div class="active-section" id="activeSection" style="display:none;">
+            <div class="section-title">📊 Active Investments</div>
+            <div id="activeList"></div>
+        </div>
+
+        <div class="alert alert-warning" id="depositAlert">⚠️ Please make a deposit before investing</div>
+        <div class="alert alert-success" id="successAlert">✅ <span id="successMsg"></span></div>
+        <div class="alert alert-error" id="errorAlert">❌ <span id="errorMsg"></span></div>
+
+        <div class="tabs-container">
+            <div class="tabs-nav">
+                <button class="tab-button active" onclick="showTab('overview')">Overview</button>
+                <button class="tab-button" onclick="showTab('invest')">Invest</button>
+                <button class="tab-button" onclick="showTab('history')">📜 History</button>
+                <button class="tab-button" onclick="showTab('bonuses')">🎁 Bonuses</button>
+                <button class="tab-button" onclick="showTab('refer')">Refer</button>
+            </div>
+            <div id="overview" class="tab-content active">
+                <div class="section-title">🚀 Quick Invest</div>
+                <div class="products-grid" id="quickProducts"></div>
+            </div>
+
+            <div id="invest" class="tab-content">
+                <div class="section-title">📈 All Investment Plans</div>
+                <div class="products-grid" id="allProducts"></div>
+            </div>
+
+            <div id="history" class="tab-content">
+                <div class="section-title">📜 Transaction History</div>
+                <div class="filter-row">
+                    <button class="filter-btn active" onclick="filterHistory('all', this)">All</button>
+                    <button class="filter-btn" onclick="filterHistory('deposit', this)">Deposits</button>
+                    <button class="filter-btn" onclick="filterHistory('withdrawal', this)">Withdrawals</button>
+                    <button class="filter-btn" onclick="filterHistory('investment', this)">Investments</button>
+                    <button class="filter-btn" onclick="filterHistory('return', this)">Returns</button>
+                </div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>Type</th><th>Description</th><th>Amount</th><th>Status</th><th>Date</th></tr>
+                        </thead>
+                        <tbody id="historyBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="bonuses" class="tab-content">
+                <div class="section-title">🎁 Bonus History</div>
+                <div class="stats-row">
+                    <div class="stat-box"><div class="stat-value" id="welcomeBonusAmt">₦0</div><div class="stat-label">Welcome Bonus</div></div>
+                    <div class="stat-box"><div class="stat-value" id="checkinTotal">₦0</div><div class="stat-label">Daily Check-ins</div></div>
+                    <div class="stat-box"><div class="stat-value" id="refBonusTotal">₦0</div><div class="stat-label">Referral Earnings</div></div>
+                    <div class="stat-box"><div class="stat-value" id="returnTotal">₦0</div><div class="stat-label">Investment Returns</div></div>
+                </div>
+                <div id="bonusHistoryList"></div>
+            </div>
+
+            <div id="refer" class="tab-content">
+                <div class="section-title">👥 Referral Program</div>
+                <div class="stats-row">
+                    <div class="stat-box"><div class="stat-value" id="totalRefs">0</div><div class="stat-label">Total Referrals</div></div>
+                    <div class="stat-box"><div class="stat-value" id="refEarnings">₦0</div><div class="stat-label">Earnings</div></div>
+                </div>
+                <div class="referral-box">
+                    <div style="font-weight:600;color:#92400e;margin-bottom:5px;">🎁 Earn 4% Commission</div>
+                    <div style="font-size:0.9rem;color:#78350f;margin-bottom:10px;">Share your code & earn 4% on all investments</div>
+                    <div class="ref-code" id="refCode">Loading...</div>                    <div class="ref-buttons">
+                        <button class="btn-copy" onclick="copyCode()">📋 Copy Code</button>
+                        <button class="btn-share" onclick="shareLink()">🔗 Share Link</button>
+                    </div>
+                </div>
+                <div class="section-title" style="margin-top:20px;">Your Referrals</div>
+                <div class="table-wrapper">
+                    <table class="data-table">
+                        <thead><tr><th>Name</th><th>Joined</th><th>Invested</th><th>You Earn</th></tr></thead>
+                        <tbody id="refsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="investModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">📈 Confirm Investment</div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script type="module" src="dashboard.js"></script>
+    
+    <script>
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                if(btn.getAttribute('onclick').includes(tabName)) btn.classList.add('active');
+            });
+        }
+        function closeModal() { document.getElementById('investModal').classList.remove('show'); }
+        function logout() { if(confirm('Logout?')) window.location.href = 'index.html'; }
+        function showAlert(message, type = 'success') {
+            ['successAlert', 'errorAlert'].forEach(id => document.getElementById(id).classList.remove('show'));
+            const alertId = type === 'success' ? 'successAlert' : 'errorAlert';
+            const msgId = type === 'success' ? 'successMsg' : 'errorMsg';
+            document.getElementById(msgId).textContent = message;
+            document.getElementById(alertId).classList.add('show');
+            setTimeout(() => document.getElementById(alertId).classList.remove('show'), 5000);
+        }
+        window.onclick = function(e) { if(e.target.id === 'investModal') closeModal(); }
+    </script>
+
+
+
+
+
+<!-- Floating Chat Agent Button -->
+<a href="agent.html" class="chat-fab" title="Chat with Support">
+    <div class="chat-fab-icon">💬</div>
+    <div class="chat-fab-text">Chat BUA Agent</div>
+    <span class="chat-badge">●</span>
+</a>
+
+
+</body></html>

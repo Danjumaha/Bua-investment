@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Withdraw Funds - InvestPro</title>
+    <style>
+        /* ✅ Basic Styles (Matches deposit.html) */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background: #f0f2f5; }
+        
+        .navbar {
+            background: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #FF6B00;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .navbar h2 { font-size: 1.5rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .navbar button {
+            background: #FF6B00;
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        .navbar button:hover { background: rgba(255,255,255,0.3); }
+        
+        .container { max-width: 600px; margin: 40px auto; padding: 20px; }
+        
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .card h2 { color: #FF6B00; text-align: center; margin-bottom: 10px; }
+        .card p { text-align: center; color: #666; margin-bottom: 20px; }
+        
+        .balance-box {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 15px;
+            border-radius: 8px;            text-align: center;
+            margin-bottom: 20px;
+        }
+        .balance-box strong { font-size: 1.4rem; }
+        
+        .requirements-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            color: #856404;
+            font-size: 0.9rem;
+        }
+        .requirements-box ul { margin: 10px 0 0 20px; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 600; color: #333; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #FF6B00;
+        }
+        
+        .calc-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .calc-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+        .calc-row.total {
+            border-top: 2px solid #dee2e6;
+            padding-top: 10px;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            font-weight: 700;            color: #28a745;
+        }
+        .calc-row.fee { color: #dc3545; }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #FF6B00, #ff8c00);
+            color: white;
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-2px); }
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .alert {
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+            font-weight: 500;
+        }
+        .alert-success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-danger { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        @media (max-width: 600px) {
+            .container { margin: 20px auto; padding: 15px; }
+            .card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <h2> ✨BUA INVEST✨ </h2>
+        <button onclick="window.location.href='dashboard.html'">← Back</button>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container">        <div class="card">
+            <h2>💸 Withdraw Funds</h2>
+            <p>Process Within: 24-48hrs  </p>
+
+            <!-- Alert Box -->
+            <div id="alertBox" class="alert"></div>
+
+            <!-- Balance Display -->
+            <div class="balance-box">
+                <div>Available Balance</div>
+                <strong id="availBalance">₦0.00</strong>
+            </div>
+
+            <!-- Requirements -->
+            <div class="requirements-box" id="requirementsBox">
+                <strong>⚠️ Withdrawal Requirements:</strong>
+                <ul>
+                    <li>Must have made at least one deposit</li>
+                    <li>Must have an active investment</li>
+                    <li>Minimum withdrawal: ₦1,000</li>
+                    <li>10% platform charge applies</li>
+                </ul>
+            </div>
+
+            <!-- Form -->
+            <form onsubmit="event.preventDefault(); requestWithdrawal();">
+                <div class="form-group">
+                    <label>Select Bank</label>
+                    <select id="withdrawBank" required>
+                        <option value="">-- Choose Bank --</option>
+
+                        <!-- 🏦 Major Commercial Banks -->
+                        <option value="Access Bank">Access Bank</option>
+                        <option value="Access Bank (Diamond)">Access Bank (Diamond)</option>
+                        <option value="Citibank Nigeria">Citibank Nigeria</option>
+                        <option value="Ecobank Nigeria">Ecobank Nigeria</option>
+                        <option value="Fidelity Bank">Fidelity Bank</option>
+                        <option value="First Bank of Nigeria">First Bank of Nigeria</option>
+                        <option value="First City Monument Bank (FCMB)">First City Monument Bank (FCMB)</option>
+                        <option value="Guaranty Trust Bank (GTBank)">Guaranty Trust Bank (GTBank)</option>
+                        <option value="Heritage Bank">Heritage Bank</option>
+                        <option value="Keystone Bank">Keystone Bank</option>
+                        <option value="Polaris Bank">Polaris Bank</option>
+                        <option value="Providus Bank">Providus Bank</option>
+                        <option value="Stanbic IBTC Bank">Stanbic IBTC Bank</option>
+                        <option value="Standard Chartered Bank">Standard Chartered Bank</option>
+                        <option value="Sterling Bank">Sterling Bank</option>
+                        <option value="SunTrust Bank">SunTrust Bank</option>
+                        <option value="Union Bank of Nigeria">Union Bank of Nigeria</option>
+                        <option value="United Bank for Africa (UBA)">United Bank for Africa (UBA)</option>                        <option value="Unity Bank">Unity Bank</option>
+                        <option value="Wema Bank">Wema Bank</option>
+                        <option value="Zenith Bank">Zenith Bank</option>
+
+                        <!-- 📱 Digital/Neo Banks -->
+                        <option value="Opay">Opay</option>
+                        <option value="Moniepoint">Moniepoint</option>
+                        <option value="Palmpay">Palmpay</option>
+                        <option value="Kuda Bank">Kuda Bank</option>
+                        <option value="VFD Microfinance Bank">VFD Microfinance Bank</option>
+                        <option value="Titan Trust Bank">Titan Trust Bank</option>
+                        <option value="Lotus Bank">Lotus Bank</option>
+                        <option value="Globus Bank">Globus Bank</option>
+                        <option value="Premium Trust Bank">Premium Trust Bank</option>
+                        <option value="Parallex Bank">Parallex Bank</option>
+
+                        <!-- 🏛️ Microfinance Banks -->
+                        <option value="Ab Microfinance Bank">Ab Microfinance Bank</option>
+                        <option value="Accion Microfinance Bank">Accion Microfinance Bank</option>
+                        <option value="Advans Microfinance Bank">Advans Microfinance Bank</option>
+                        <option value="Airtel Money">Airtel Money</option>
+                        <option value="Ekondo Microfinance Bank">Ekondo Microfinance Bank</option>
+                        <option value="FSDH Microfinance Bank">FSDH Microfinance Bank</option>
+                        <option value="Grooming Microfinance Bank">Grooming Microfinance Bank</option>
+                        <option value="Hasal Microfinance Bank">Hasal Microfinance Bank</option>
+                        <option value="LAPO Microfinance Bank">LAPO Microfinance Bank</option>
+                        <option value="Mint Microfinance Bank">Mint Microfinance Bank</option>
+                        <option value="Omokhuale Microfinance Bank">Omokhuale Microfinance Bank</option>
+                        <option value="Parkway Microfinance Bank">Parkway Microfinance Bank</option>
+                        <option value="Rand Merchant Bank">Rand Merchant Bank</option>
+                        <option value="Sparkle Microfinance Bank">Sparkle Microfinance Bank</option>
+                        <option value="TAJ Bank">TAJ Bank</option>
+                        <option value="TCF Bank">TCF Bank</option>
+                        <option value="Trustbond Microfinance Bank">Trustbond Microfinance Bank</option>
+                        <option value="Unity Microfinance Bank">Unity Microfinance Bank</option>
+
+                        <!-- 🌐 Merchant & Other Banks -->
+                        <option value="Coronation Merchant Bank">Coronation Merchant Bank</option>
+                        <option value="FBNQuest Merchant Bank">FBNQuest Merchant Bank</option>
+                        <option value="Greenwich Merchant Bank">Greenwich Merchant Bank</option>
+                        <option value="Nova Merchant Bank">Nova Merchant Bank</option>
+                        <option value="Rand Merchant Bank Nigeria">Rand Merchant Bank Nigeria</option>
+                        <option value="Stanbic IBTC Capital">Stanbic IBTC Capital</option>
+                        <option value="Vetiva Capital Management">Vetiva Capital Management</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Account Number</label>
+                    <input type="text" id="withdrawAccount" placeholder="10-digit account number" maxlength="10" pattern="\d{10}" required>                </div>
+
+                <div class="form-group">
+                    <label>Account Name</label>
+                    <input type="text" id="withdrawName" placeholder="Account name (as it appears in bank)" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Amount (₦)</label>
+                    <input type="number" id="withdrawAmount" placeholder="Minimum ₦1,000" min="1000" required oninput="calcWithdrawal()">
+                </div>
+
+                <!-- Fee Calculator -->
+                <div id="calcBox" class="calc-box">
+                    <div class="calc-row">
+                        <span>Withdrawal Amount:</span>
+                        <strong id="calcAmount">₦0</strong>
+                    </div>
+                    <div class="calc-row fee">
+                        <span>Platform Charge (10%):</span>
+                        <strong id="calcCharge">-₦0</strong>
+                    </div>
+                    <div class="calc-row total">
+                        <span>You Will Receive:</span>
+                        <strong id="calcReceive">₦0</strong>
+                    </div>
+                    <div style="margin-top:10px;font-size:0.8rem;color:#666;text-align:center;">
+                        💡 Payment Will Arrive Soon</div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="withdrawBtn" disabled>
+                    💸 Request Withdrawal
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script type="module">
+        import { auth, db, ref, get, child, push, update } from "./firebase-config.js";
+        import { PLATFORM_CONFIG, calculateWithdrawal, isValidAccountNumber } from "./paystack-config.js";
+
+        let currentUser = null;
+        let userData = null;
+
+        // ============ AUTH & DATA LOAD ============
+        auth.onAuthStateChanged(async (user) => {
+            if (!user) {
+                window.location.href = 'index.html';                return;
+            }
+            currentUser = user;
+            await loadUserData(user.uid);
+        });
+
+        async function loadUserData(uid) {
+            try {
+                const snap = await get(child(ref(db), `users/${uid}`));
+                if (snap.exists()) {
+                    userData = snap.val();
+                    document.getElementById('availBalance').textContent = formatCurrency(userData.balance || 0);
+                    checkRequirements(userData);
+                } else {
+                    showAlert('User data not found. Please contact support.', 'danger');
+                }
+            } catch (error) {
+                console.error('Error loading user data:', error);
+                showAlert('Error loading data. Refresh page.', 'danger');
+            }
+        }
+
+        // ============ CHECK REQUIREMENTS ============
+        function checkRequirements(data) {
+            const reqBox = document.getElementById('requirementsBox');
+            const btn = document.getElementById('withdrawBtn');
+            let issues = [];
+
+            if (!data.hasDeposited) issues.push('You must make a deposit first.');
+            if (!data.hasInvested) issues.push('You must have an active investment.');
+            if ((data.balance || 0) < PLATFORM_CONFIG.minWithdrawal) issues.push('Insufficient balance for minimum withdrawal.');
+
+            if (issues.length > 0) {
+                reqBox.innerHTML = `<strong>⚠️ Cannot Withdraw:</strong><ul>${issues.map(i => `<li>${i}</li>`).join('')}</ul>`;
+                reqBox.style.background = '#f8d7da';
+                reqBox.style.borderLeftColor = '#dc3545';
+                reqBox.style.color = '#721c24';
+                btn.disabled = true;
+                btn.textContent = '❌ Requirements Not Met';
+                return false;
+            } else {
+                reqBox.style.display = 'none';
+                return true;
+            }
+        }
+
+        // ============ CALCULATE FEES ============
+        window.calcWithdrawal = function() {
+            const amountInput = document.getElementById('withdrawAmount');
+            const amount = parseFloat(amountInput.value);            const calcBox = document.getElementById('calcBox');
+            const btn = document.getElementById('withdrawBtn');
+
+            if (!amount || amount < PLATFORM_CONFIG.minWithdrawal) {
+                calcBox.style.display = 'none';
+                btn.disabled = true;
+                return;
+            }
+
+            // Check balance
+            if (amount > (userData.balance || 0)) {
+                calcBox.style.display = 'block';
+                calcBox.innerHTML = `<div class="calc-row fee" style="text-align:center;">❌ Insufficient Balance</div>`;
+                btn.disabled = true;
+                return;
+            }
+
+            // Calculate
+            const calc = calculateWithdrawal(amount);
+            
+            calcBox.style.display = 'block';
+            calcBox.innerHTML = `
+                <div class="calc-row"><span>Amount:</span><strong>${formatCurrency(amount)}</strong></div>
+                <div class="calc-row fee"><span>Platform Charge (10%):</span><strong>-${formatCurrency(calc.platformCharge)}</strong></div>
+                <div class="calc-row total"><span>You Receive:</span><strong>${formatCurrency(calc.userReceives)}</strong></div>
+                <div style="margin-top:10px;font-size:0.8rem;color:#666;text-align:center;">💡 Payment Will Arrive Soon</div>
+            `;
+
+            btn.disabled = false;
+        };
+
+
+
+
+        // ============ REQUEST WITHDRAWAL ============
+        window.requestWithdrawal = async function() {
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const bank = document.getElementById('withdrawBank').value;
+            const account = document.getElementById('withdrawAccount').value.trim();
+            const name = document.getElementById('withdrawName').value.trim();
+            const btn = document.getElementById('withdrawBtn');
+
+            // Final Validation
+            if (!amount || amount < PLATFORM_CONFIG.minWithdrawal) {
+                showAlert(`Minimum withdrawal is ${formatCurrency(PLATFORM_CONFIG.minWithdrawal)}`, 'danger');
+                return;
+            }
+            if (amount > (userData.balance || 0)) {
+                showAlert('Insufficient balance', 'danger');
+                return;
+            }
+            if (!isValidAccountNumber(account)) {
+                showAlert('Please enter a valid 10-digit account number', 'danger');                return;
+            }
+            if (!bank || !name) {
+                showAlert('Please fill all bank details', 'danger');
+                return;
+            }
+
+
+
+
+            // Calculate final amounts
+            const calc = calculateWithdrawal(amount);
+
+            // Confirm
+            const confirmMsg = `Confirm Withdrawal Request:\n\nAmount: ${formatCurrency(amount)}\nCharge (10%): -${formatCurrency(calc.platformCharge)}\nYou Receive: ${formatCurrency(calc.userReceives)}\n\nBank: ${bank}\nAccount: ${account}\nName: ${name}\n\n⏳  Payment  Processing .\n
+              💰 Your balance will be held until processed.`;
+            
+            if (!confirm(confirmMsg)) return;
+
+            // Processing
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Processing...';
+
+            try {
+                // 1. Create Transaction Record (PENDING)
+                const newTxRef = push(ref(db, 'transactions'));
+                await update(newTxRef, {
+                    userId: currentUser.uid,
+                    userEmail: currentUser.email,
+                    userName: userData.name || 'User',
+                    type: 'withdrawal',
+                    amount: amount,
+                    platformCharge: calc.platformCharge,
+                    userReceives: calc.userReceives,
+                    bank: bank,
+                    accountNumber: account,
+                    accountName: name,
+                    status: 'pending', // ⚠️ PENDING - Admin will process manually
+                    paymentMethod: 'manual_bank_transfer',
+                    requestedBy: userData.name || 'Unknown',
+                    userPhone: userData.phone || '',
+                    withdrawalMethod: 'manual_bank_transfer',
+                    adminNote: '',
+                    processedAt: null,
+                    date: new Date().toISOString(),
+                    createdAt: Date.now()
+                });
+
+
+// ✅ ADD THIS BLOCK AFTER the push(ref(db, 'transactions'), {...}) line:
+
+// 2. ✅ DEDUCT Balance Immediately (Prevents double-spending)
+const newBalance = (userData.balance || 0) - amount;
+await update(ref(db, `users/${currentUser.uid}`), {
+    balance: newBalance,
+    totalWithdrawn: (userData.totalWithdrawn || 0) + amount
+});
+
+// Update local state so UI reflects new balance immediately
+userData.balance = newBalance;
+if (window.updateBalanceCard) window.updateBalanceCard();
+
+
+
+                // ✅ Balance NOT deducted yet - Admin will deduct after manual transfer
+                // OR you can deduct now and refund if rejected (your choice)
+               
+
+
+
+ 
+                // Success
+                showAlert(`✅ Withdrawal Sucessful!\n\n📋 Reference: ${newTxRef.key}\n💰 Amount: ${formatCurrency(amount)}\n🏦 Bank: ${bank}\n🔢 Account: ${account}\n\n⏳ Status: PENDING  REVIEW\n\nPayment Processing. Arrive Soon.`, 'success');
+                                setTimeout(() => {
+                    window.location.href = 'dashboard.html';
+                }, 2000);
+
+            } catch (error) {
+                console.error('Withdrawal error:', error);
+                showAlert('❌ Failed to submit request. Try again.', 'danger');
+                btn.disabled = false;
+                btn.innerHTML = '💸 Request Withdrawal';
+            }
+        };
+
+        // ============ HELPER: FORMAT CURRENCY ============
+        function formatCurrency(amount) {
+            return PLATFORM_CONFIG.currency + parseFloat(amount).toLocaleString('en-NG');
+        }
+
+        // ============ SHOW ALERT HELPER ============
+        function showAlert(message, type) {
+            const alertBox = document.getElementById('alertBox');
+            alertBox.innerHTML = message.replace(/\n/g, '<br>');
+            alertBox.className = `alert alert-${type}`;
+            alertBox.style.display = 'block';
+            
+            if (type === 'success') {
+                setTimeout(() => alertBox.style.display = 'none', 5000);
+            }
+        }
+
+        // Make functions available globally
+        window.calcWithdrawal = calcWithdrawal;
+        window.requestWithdrawal = requestWithdrawal;
+    </script>
+</body>
+</html>
