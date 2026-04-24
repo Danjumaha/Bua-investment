@@ -60,23 +60,22 @@
     </div>
 
 
+
+
 <script type="module">
     import { 
         auth, db, ref, get, update, push, serverTimestamp 
     } from "./firebase-config.js";
     
-    // ✅ Import Firebase Auth functions (v9+ modular syntax)
     import { 
         createUserWithEmailAndPassword,
         signInWithEmailAndPassword 
     } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
 
-    // ✅ Generate referral code helper
     function generateRefCode() {
         return 'REF-' + Math.random().toString(36).substr(2, 8).toUpperCase();
     }
 
-    // ✅ Show/Hide forms
     window.showSignup = function() {
         document.getElementById('loginForm').style.display = 'none';
         document.getElementById('signupForm').style.display = 'block';
@@ -87,7 +86,6 @@
         document.getElementById('loginForm').style.display = 'block';
     };
 
-    // ✅ Auto-fill referral code from URL
     window.addEventListener('DOMContentLoaded', () => {
         const urlParams = new URLSearchParams(window.location.search);
         const refFromUrl = urlParams.get('ref');
@@ -97,19 +95,9 @@
         }
     });
 
-
-
-
-
-
-
-
-    // ✅ SIGNUP FUNCTION
+    // ✅ SIGNUP FUNCTION - FIXED: Sets welcomeBonusClaimed: true
     window.signup = async function() {
-      
-
-
-  const name = document.getElementById('signupName').value.trim();
+        const name = document.getElementById('signupName').value.trim();
         const email = document.getElementById('signupEmail').value.trim();
         const phone = document.getElementById('signupPhone').value.trim();
         const password = document.getElementById('signupPassword').value;
@@ -119,83 +107,97 @@
             alert('Please fill all required fields');
             return;
         }
-        if (password.length < 6) {            alert('Password must be at least 6 characters');
+        if (password.length < 6) {
+            alert('Password must be at least 6 characters');
             return;
         }
-
         try {
-            // 1. Create Firebase Auth user (FIXED SYNTAX)
+            // 1. Create Firebase Auth user
             const { user } = await createUserWithEmailAndPassword(auth, email, password);
             
             // 2. Get referral code
             const urlParams = new URLSearchParams(window.location.search);
             const refCode = manualRef || urlParams.get('ref') || '';
             
-            // 3. Save user data
+            // 3. ✅ FIXED: Save user data WITH welcomeBonusClaimed: true
             await update(ref(db, `users/${user.uid}`), {
                 uid: user.uid,
                 email: email,
                 name: name,
                 phone: phone,
-                balance: 300,
+                balance: 300,                          // ✅ Welcome bonus balance
+                welcomeBonusClaimed: true,             // ✅ CRITICAL: Prevents double bonus!
                 referredBy: refCode,
                 referralCode: generateRefCode(),
+                dailyCheckinHistory: {},               // ✅ Initialize for daily check-in
                 hasDeposited: false,
                 hasInvested: false,
                 createdAt: serverTimestamp()
             });
             
-            // 4. Record referral
+            // 4. ✅ Record the welcome bonus in bonuses collection
+            await push(ref(db, 'bonuses'), { 
+                userId: user.uid, 
+                type: 'welcome_bonus', 
+                amount: 300, 
+                description: 'Welcome bonus', 
+                date: new Date().toISOString() 
+            });
+            
+            // 5. ✅ Record the welcome bonus in transactions collection
+            await push(ref(db, 'transactions'), { 
+                userId: user.uid, 
+                type: 'bonus', 
+                amount: 300, 
+                description: 'Welcome bonus', 
+                status: 'completed', 
+                timestamp: serverTimestamp() 
+            });
+            
+            // 6. Record referral if exists
             if (refCode) {
                 await processReferralBonus(refCode, user.uid);
             }
             
             alert('✅ Account created! Welcome bonus: ₦300');
-            window.location.href = 'dashboard.html';
-            
+            window.location.href = 'dashboard.html';            
         } catch (err) {
             console.error('Signup error:', err);
             alert('Error: ' + (err.message || 'Registration failed'));
         }
     };
 
-
-window.login = async function() {
-    const email = document.getElementById('loginEmail').value;
-    const password = document.getElementById('loginPassword').value;
-    
-    if (!email || !password) {
-        alert('Please enter email and password');
-        return;
-    }
-    
-    try {
-        await signInWithEmailAndPassword(auth, email, password);
+    window.login = async function() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
         
-        // ✅ Admin redirect logic
-        const ADMIN_EMAIL = 'admin@platform.com';
-        if (email.toLowerCase().trim() === ADMIN_EMAIL) {
-            console.log('🔐 Admin detected → redirecting to admin.html');
-            window.location.href = 'admin.html';
-        } else {
-            console.log('👤 User detected → redirecting to dashboard.html');
-            window.location.href = 'dashboard.html';
+        if (!email || !password) {
+            alert('Please enter email and password');
+            return;
         }
         
-    } catch (err) {
-        console.error('Login error:', err);
-        let msg = 'Login failed';
-        if (err.code === 'auth/user-not-found') msg = 'No account with this email';
-        else if (err.code === 'auth/wrong-password') msg = 'Incorrect password';
-        else if (err.code === 'auth/invalid-email') msg = 'Invalid email format';
-        alert('Error: ' + msg);
-    }
-};
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+            
+            const ADMIN_EMAIL = 'admin@platform.com';
+            if (email.toLowerCase().trim() === ADMIN_EMAIL) {
+                console.log('🔐 Admin detected → redirecting to admin.html');
+                window.location.href = 'admin.html';
+            } else {
+                console.log('👤 User detected → redirecting to dashboard.html');
+                window.location.href = 'dashboard.html';
+            }
+            
+        } catch (err) {
+            console.error('Login error:', err);
+            let msg = 'Login failed';
+            if (err.code === 'auth/user-not-found') msg = 'No account with this email';
+            else if (err.code === 'auth/wrong-password') msg = 'Incorrect password';
+            else if (err.code === 'auth/invalid-email') msg = 'Invalid email format';
+            alert('Error: ' + msg);
+        }
+    };
 
-
-
-
-    // ✅ Process referral bonus
     async function processReferralBonus(refCode, newUserId) {
         try {
             const usersSnap = await get(ref(db, 'users'));
@@ -207,8 +209,7 @@ window.login = async function() {
             if (found) {
                 const referrerUid = found[0];
                 const referrer = found[1];
-                
-                await push(ref(db, 'referrals'), {
+                                await push(ref(db, 'referrals'), {
                     referrerId: referrerUid,
                     referrerName: referrer.name,
                     newUserId: newUserId,

@@ -12,7 +12,7 @@ import {
 console.log('✅ dashboard.js loaded');
 
 let currentUser = null;
-let userData = { balance: 0, welcomeBonusClaimed: true, dailyCheckinHistory: {}, hasDeposited: false };
+let userData = { balance: 0, welcomeBonusClaimed: false, dailyCheckinHistory: {}, hasDeposited: false };
 let allTransactions = [];
 let allBonuses = [];
 let activeInvestments = [];
@@ -78,12 +78,14 @@ async function loadAllData(uid) {
     ]);
 }
 
-// 👤 Load User Data
+// 👤 Load User Data - FIXED: Welcome bonus is ONLY ₦300 and added ONCE
 async function loadUserData(uid) {
     const snapshot = await get(ref(db, `users/${uid}`));
     
     if (snapshot.exists()) {
+        // Existing user - load their data
         userData = snapshot.val();
+        
         // Ensure defaults
         userData.balance = userData.balance ?? 0;
         userData.welcomeBonusClaimed = userData.welcomeBonusClaimed ?? false;
@@ -91,32 +93,80 @@ async function loadUserData(uid) {
         userData.referralCode = userData.referralCode || generateRefCode();
         userData.hasDeposited = userData.hasDeposited ?? false;
         
-        // Add welcome bonus if needed (only once)
+        // ✅ ONLY add welcome bonus if NOT already claimed
         if (!userData.welcomeBonusClaimed) {
-            await Promise.allSettled([
-                push(ref(db, 'bonuses'), { userId: uid, type: 'welcome_bonus', amount: 300, description: 'Welcome bonus', date: new Date().toISOString() }),
-                push(ref(db, 'transactions'), { userId: uid, type: 'bonus', amount: 300, description: 'Welcome bonus', status: 'completed', timestamp: serverTimestamp() }),
-                update(ref(db, `users/${uid}`), { welcomeBonusClaimed: true, balance: increment(300) })            ]);
+            const newBalance = (userData.balance || 0) + 300;
+                        await Promise.allSettled([
+                push(ref(db, 'bonuses'), { 
+                    userId: uid, 
+                    type: 'welcome_bonus', 
+                    amount: 300, 
+                    description: 'Welcome bonus', 
+                    date: new Date().toISOString() 
+                }),
+                push(ref(db, 'transactions'), { 
+                    userId: uid, 
+                    type: 'bonus', 
+                    amount: 300, 
+                    description: 'Welcome bonus', 
+                    status: 'completed', 
+                    timestamp: serverTimestamp() 
+                }),
+                update(ref(db, `users/${uid}`), { 
+                    welcomeBonusClaimed: true, 
+                    balance: newBalance 
+                })
+            ]);
+            
             userData.welcomeBonusClaimed = true;
-            userData.balance = (userData.balance || 0) + 300;
+            userData.balance = newBalance;
         }
     } else {
-        // New user
+        // ✅ NEW user - Start with ₦0 balance, then add ₦300 welcome bonus
         const refCode = generateRefCode();
-        userData = {
+        
+        // First create user with ₦0
+        const newUser = {
             email: currentUser.email,
             name: currentUser.displayName || 'Investor',
-            balance: 300,
-            welcomeBonusClaimed: true,
+            balance: 0,  // Start with ZERO
+            welcomeBonusClaimed: false,  // Not claimed yet
             dailyCheckinHistory: {},
             referralCode: refCode,
             hasDeposited: false,
             createdAt: serverTimestamp()
         };
+        
+        await update(ref(db, `users/${uid}`), newUser);
+        
+        // Now add the ₦300 welcome bonus ONCE
         await Promise.allSettled([
-            update(ref(db, `users/${uid}`), userData),
-            push(ref(db, 'bonuses'), { userId: uid, type: 'welcome_bonus', amount: 300, description: 'Welcome bonus', date: new Date().toISOString() })
+            push(ref(db, 'bonuses'), { 
+                userId: uid, 
+                type: 'welcome_bonus', 
+                amount: 300, 
+                description: 'Welcome bonus',                 date: new Date().toISOString() 
+            }),
+            push(ref(db, 'transactions'), { 
+                userId: uid, 
+                type: 'bonus', 
+                amount: 300, 
+                description: 'Welcome bonus', 
+                status: 'completed', 
+                timestamp: serverTimestamp() 
+            }),
+            update(ref(db, `users/${uid}`), { 
+                welcomeBonusClaimed: true, 
+                balance: 300  // Set to exactly ₦300
+            })
         ]);
+        
+        // Update local data
+        userData = {
+            ...newUser,
+            balance: 300,
+            welcomeBonusClaimed: true
+        };
     }
 }
 
@@ -144,8 +194,8 @@ async function loadTransactionHistory(uid, filterType = 'all') {
         allTransactions = Object.values(snapshot.val())
             .filter(tx => tx.userId === uid)
             .sort((a, b) => new Date(b.timestamp || b.date) - new Date(a.timestamp || a.date));
-    }
-    renderTransactionHistory(filterType);}
+    }    renderTransactionHistory(filterType);
+}
 
 // 🎁 Load Bonus History
 async function loadBonusHistory(uid) {
@@ -193,8 +243,8 @@ function renderUserInfo() {
             if (id === 'userEmail') el.textContent = currentUser?.email || '';
             if (id === 'userAvatar') el.textContent = (userData.name || 'U').charAt(0).toUpperCase();
         }
-    });
-}
+    });}
+
 function updateBalanceCard() {
     const balanceEl = document.getElementById('balance');
     if (balanceEl) balanceEl.textContent = '₦' + (userData?.balance || 0).toLocaleString();
@@ -242,8 +292,8 @@ function createProductCard(p) {
             <img src="${p.image}" alt="${p.name}" class="product-img" onerror="this.style.display='none'">
             <div class="product-body">
                 <div class="product-name">${p.name}</div>
-                <div class="product-desc">${p.description}</div>
-                <div class="product-price">₦${p.price.toLocaleString()}</div>                <div class="product-return">⬆️ ${p.dailyReturn.toLocaleString()} daily</div>
+                <div class="product-desc">${p.description}</div>                <div class="product-price">₦${p.price.toLocaleString()}</div>
+                <div class="product-return">⬆️ ${p.dailyReturn.toLocaleString()} daily</div>
                 <button class="invest-btn" data-product-id="${p.id}" ${!can ? 'disabled' : ''}>
                     ${!userData?.hasDeposited ? 'Deposit First' : !can ? 'Insufficient Balance' : 'Invest Now'}
                 </button>
@@ -291,8 +341,9 @@ function startCountdownTimers() {
 }
 
 // 💰 Daily Returns
-async function processDailyReturns() {
-    if (!activeInvestments.length || !currentUser || !userData) return;    const now = new Date(), uid = currentUser.uid;
+async function processDailyReturns() {    if (!activeInvestments.length || !currentUser || !userData) return;
+    
+    const now = new Date(), uid = currentUser.uid;
     
     for (const inv of activeInvestments) {
         try {
@@ -339,9 +390,9 @@ function updateCountdowns() {
                 const m = Math.floor((left % 3600000) / 60000);
                 const s = Math.floor((left % 60000) / 1000);
                 el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-            }
-        }
-    });}
+            }        }
+    });
+}
 
 // 📋 Transaction History
 function renderTransactionHistory(filterType = 'all') {
@@ -388,9 +439,9 @@ function updateBonusStats() {
         returnTotal: Math.round(allBonuses.filter(b=>['return','daily_return'].includes(b.type)).reduce((s,b)=>s+(b.amount||0),0))
     };
     Object.entries(stats).forEach(([id,val]) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = '₦' + val.toLocaleString();
-    });}
+        const el = document.getElementById(id);        if (el) el.textContent = '₦' + val.toLocaleString();
+    });
+}
 
 // 👥 Referrals
 function renderReferrals() {
@@ -434,12 +485,12 @@ window.dailyCheckIn = async function() {
         ]);
         userData.balance = newBal; userData.dailyCheckinHistory = newHist;
         updateBalanceCard(); loadBonusHistory(currentUser.uid); loadTransactionHistory(currentUser.uid,'all');
-        showAlert('🎉 ₦20 claimed!','success');
+        showAlert('🎉 20 claimed!','success');
     } catch(e) { showAlert('Error: '+e.message,'error'); }
 };
-
 // 💼 Investment Modal
-window.openInvestModal = function(pid) {    const p = PRODUCTS.find(x=>x.id===pid);
+window.openInvestModal = function(pid) {
+    const p = PRODUCTS.find(x=>x.id===pid);
     if (!p || !userData) return showAlert('Product not found','error');
     if (!userData.hasDeposited) return showAlert('⚠️ Deposit first','error');
     const bal = userData.balance||0;
@@ -486,9 +537,9 @@ window.confirmInvestment = async function(pid) {
                     const comm = p.price * 0.04;
                     await Promise.allSettled([
                         update(ref(db, `users/${ref[0]}`), { balance: increment(comm) }),
-                        push(ref(db, 'bonuses'), { userId: ref[0], type: 'referral', amount: comm, description: `4% from ${userData.name}'s investment`, date: new Date().toISOString() }),
-                        push(ref(db, 'transactions'), { userId: ref[0], type: 'bonus', amount: comm, description: 'Referral commission', status: 'completed', timestamp: serverTimestamp() })
-                    ]);                }
+                        push(ref(db, 'bonuses'), { userId: ref[0], type: 'referral', amount: comm, description: `4% from ${userData.name}'s investment`, date: new Date().toISOString() }),                        push(ref(db, 'transactions'), { userId: ref[0], type: 'bonus', amount: comm, description: 'Referral commission', status: 'completed', timestamp: serverTimestamp() })
+                    ]);
+                }
             }
         }
         userData.balance = newBal; closeModal();
